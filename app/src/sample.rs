@@ -23,6 +23,18 @@ pub const SCENES: &[Scene] = &[
         s.data = Some(snapshot(true, true));
         s.dialog = Dialog::Switch { vm: Vm::Win, to: "webdev".into() };
     }),
+    ("start", |s| {
+        s.data = Some(snapshot(false, true));
+        s.dialog = Dialog::Start { vm: Vm::Win };
+    }),
+    ("switch-plain", |s| {
+        s.data = Some(snapshot(false, false));
+        s.dialog = Dialog::Switch { vm: Vm::Win, to: "webdev".into() };
+    }),
+    ("discard", |s| {
+        s.data = Some(snapshot(true, true));
+        s.dialog = Dialog::Discard { vm: Vm::Win };
+    }),
     ("delete", |s| {
         s.data = Some(snapshot(false, false));
         s.dialog = Dialog::Delete { vm: Vm::Win, state: "webdev".into(), size: 21_748_219_904, typed: TextEdit::new("webd") };

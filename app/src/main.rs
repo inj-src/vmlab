@@ -19,11 +19,15 @@ use worker::{Job, Worker};
 /// An open dialog, with the fields it edits.
 pub enum Dialog {
     None,
+    /// Start `vm` on the state it is on.
+    Start { vm: Vm },
     /// Switch `vm` to the state `to`; the VM is running, or it has unsaved changes, or both.
     Switch { vm: Vm, to: String },
     SaveNew { vm: Vm, name: TextEdit, note: TextEdit },
     Note { vm: Vm, state: String, note: TextEdit },
     Delete { vm: Vm, state: String, size: u64, typed: TextEdit },
+    /// Throw away the unsaved changes on the state `vm` is on.
+    Discard { vm: Vm },
     MakeDefault { vm: Vm, state: String },
     ClearCache { vm: Vm },
     Ports { vm: Vm },
@@ -155,18 +159,18 @@ impl App {
         self.run(vm, "Restarting", format!("{} restarted", vm.title()), vec![args(&["restart", vm.id()])]);
     }
 
-    /// A click on a state: the one it is on opens (or starts) the VM; another one switches,
-    /// asking first when the VM runs or has changes a switch would lose.
+    /// A click on a state: the one it is on, while the VM runs, brings its window forward;
+    /// anything that would start the VM or switch its state asks first.
     pub fn pick(&mut self, vm: Vm, state: &str) {
         self.menu = None;
-        let Some((cur, changed, running)) = self.cur(vm) else { return };
-        if state == cur {
-            if running { self.show(vm) } else { self.start(vm) }
-        } else if running || changed {
-            self.dialog = Dialog::Switch { vm, to: state.into() };
+        let Some((cur, _, running)) = self.cur(vm) else { return };
+        self.dialog = if state != cur {
+            Dialog::Switch { vm, to: state.into() }
+        } else if !running {
+            Dialog::Start { vm }
         } else {
-            self.switch(vm, state, How::Keep);
-        }
+            return self.show(vm);
+        };
     }
 
     pub fn switch(&mut self, vm: Vm, to: &str, how: How) {
@@ -184,6 +188,25 @@ impl App {
         }
         steps.push(args(&["start", vm.id(), to, "--window"]));
         self.run(vm, &format!("Switching to {to}"), format!("{} is running on {to}", vm.title()), steps);
+    }
+
+    /// Drops the unsaved changes: back to the state as it was saved. A running VM shuts down
+    /// first and starts again on it; so does a stopped one on a named state, as `vm` can only
+    /// load a named state by starting on it (reset alone returns to the default).
+    pub fn discard(&mut self, vm: Vm) {
+        let Some((cur, _, running)) = self.cur(vm) else { return };
+        let mut steps = Vec::new();
+        if running {
+            steps.push(args(&["stop", vm.id()]));
+        }
+        steps.push(args(&["reset", vm.id(), "--discard"]));
+        let start = running || cur != "default";
+        if start {
+            steps.extend(self.stop_other(vm));
+            steps.push(args(&["start", vm.id(), &cur, "--window"]));
+        }
+        let done = if start { format!("{} is running on {cur} as saved", vm.title()) } else { format!("{} is back on {cur} as saved", vm.title()) };
+        self.run(vm, "Discarding changes", done, steps);
     }
 
     /// Saves over the state it is on (a running VM's disk as it is now: the state starts with

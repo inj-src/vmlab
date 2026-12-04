@@ -533,6 +533,12 @@ fn more(s: &App, st: &Status, saved: &Saved, k: &Kit, layer: &mut Vec<El>) -> El
             s.dialog = Dialog::MakeDefault { vm, state: n.clone() };
         }));
     }
+    if cur && st.changed {
+        menu = menu.separator().item(MenuItem::new("Discard changes").key("m-discard").icon(&oc::OUTLINE_UNDO).danger(true).on_select(move |s: &mut App| {
+            s.menu = None;
+            s.dialog = Dialog::Discard { vm };
+        }));
+    }
     if !cur && name != "default" {
         let (n, size) = (name.clone(), saved.size_bytes);
         menu = menu.separator().item(MenuItem::new("Delete").key("m-delete").icon(&oc::OUTLINE_TRASH).danger(true).on_select(move |s: &mut App| {

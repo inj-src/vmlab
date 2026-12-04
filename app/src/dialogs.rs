@@ -4,7 +4,7 @@
 use rune::{El, ScrollSpec, TextEdit, col, row, text};
 use rune_kit::{Button, ButtonVariant, ControlSize, Dialog as Modal, Field, Kit, TextInput};
 
-use crate::model::{Vm, gb, valid_name};
+use crate::model::{Snapshot, Vm, gb, valid_name};
 use crate::{App, Dialog, How};
 
 pub fn build(s: &App, k: &Kit, layer: &mut Vec<El>) {
@@ -13,6 +13,30 @@ pub fn build(s: &App, k: &Kit, layer: &mut Vec<El>) {
     let cancel = || button("Cancel", ButtonVariant::Ghost).on_press(close).build(k).key("cancel");
     let (key, title, desc, body): (&str, String, String, El) = match &s.dialog {
         Dialog::None => return,
+        Dialog::Start { vm } => {
+            let vm = *vm;
+            let Some(st) = d.status(vm) else { return };
+            let on = if st.changed {
+                format!("{} starts on {} and goes on from where it stopped, with its unsaved changes.", vm.title(), st.state)
+            } else {
+                format!("{} starts on {}.", vm.title(), st.state)
+            };
+            let go = button("Start", ButtonVariant::Submit).on_press(move |s: &mut App| s.start(vm)).build(k).key("start");
+            ("start", format!("Start {}?", vm.title()), format!("{on}{}", other_stops(d, vm)), form(vec![actions_row(vec![cancel(), go])]))
+        }
+        Dialog::Discard { vm } => {
+            let vm = *vm;
+            let Some(st) = d.status(vm) else { return };
+            let then = if st.running {
+                format!("{} shuts down and starts again on {} as it was saved.", vm.title(), st.state)
+            } else if st.state != "default" {
+                format!("{} starts on {} as it was saved.{}", vm.title(), st.state, other_stops(d, vm))
+            } else {
+                format!("{} goes back to {} as it was saved.", vm.title(), st.state)
+            };
+            let go = button("Discard changes", ButtonVariant::Danger).on_press(move |s: &mut App| s.discard(vm)).build(k).key("discard");
+            ("discard", "Discard unsaved changes?".into(), format!("{then} Everything changed since can’t be brought back."), form(vec![actions_row(vec![cancel(), go])]))
+        }
         Dialog::Switch { vm, to } => {
             let (vm, to) = (*vm, to.clone());
             let Some(st) = d.status(vm) else { return };
@@ -31,7 +55,7 @@ pub fn build(s: &App, k: &Kit, layer: &mut Vec<El>) {
             } else {
                 let t = to.clone();
                 (
-                    format!("{} {}", vm.title(), then.trim_start_matches("It ")),
+                    format!("{} {}{}", vm.title(), then.trim_start_matches("It "), other_stops(d, vm)),
                     vec![cancel(), button("Switch", ButtonVariant::Submit).on_press(move |s: &mut App| s.switch(vm, &t, How::Keep)).build(k).key("switch")],
                 )
             };
@@ -120,6 +144,12 @@ pub fn build(s: &App, k: &Kit, layer: &mut Vec<El>) {
     };
     let busy = s.busy.is_some();
     Modal::new(key, title).description(desc).width(440.0).fit().open(true).close_disabled(busy).on_close(close).child(body).build(k, layer);
+}
+
+/// One VM at a time: what a start does to the other one, when it runs.
+fn other_stops(d: &Snapshot, vm: Vm) -> String {
+    let other = vm.other();
+    if d.status(other).is_some_and(|st| st.running) { format!(" {} shuts down first.", other.title()) } else { String::new() }
 }
 
 fn discard(k: &Kit, vm: Vm, to: &str) -> El {
