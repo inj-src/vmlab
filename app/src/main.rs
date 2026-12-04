@@ -173,6 +173,21 @@ impl App {
         };
     }
 
+    /// A state row's run button, pressed on purpose: the state it is on shows the window or
+    /// starts the VM at once; another one switches, asking only when the VM runs or has
+    /// changes a switch would lose.
+    pub fn act(&mut self, vm: Vm, state: &str) {
+        self.menu = None;
+        let Some((cur, changed, running)) = self.cur(vm) else { return };
+        if state == cur {
+            if running { self.show(vm) } else { self.start(vm) }
+        } else if running || changed {
+            self.dialog = Dialog::Switch { vm, to: state.into() };
+        } else {
+            self.switch(vm, state, How::Keep);
+        }
+    }
+
     pub fn switch(&mut self, vm: Vm, to: &str, how: How) {
         let Some((cur, _, running)) = self.cur(vm) else { return };
         let mut steps = Vec::new();

@@ -493,7 +493,22 @@ fn state_row(s: &App, d: &Snapshot, st: &Status, saved: &Saved, k: &Kit, layer: 
         let n2 = name.clone();
         r = r.hover(c.hover).cursor(Cursor::Pointer).on_press(move |s: &mut App| s.pick(vm, &n2));
     }
-    r.child(more(s, st, saved, k, layer))
+    // The run button: what the row does, said in a word, and done without asking first.
+    let (word, glyph) = match (cur, st.running) {
+        (true, true) => ("Show", &icons::OPEN),
+        (false, true) => ("Switch", &icons::SWITCH),
+        (_, false) => ("Start", &icons::PLAY),
+    };
+    let n3 = name.clone();
+    let run = Button::new(word)
+        .variant(ButtonVariant::Neutral)
+        .control_size(ControlSize::Large)
+        .icon(glyph)
+        .disabled(!idle)
+        .on_press(move |s: &mut App| s.act(vm, &n3))
+        .build(k)
+        .key("run");
+    r.child(row().key("end").gap(4.0).center_y().child(run).child(more(s, st, saved, k, layer)))
 }
 
 /// The ⋯ menu of one state.
