@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Create the win11 libvirt domain and start the unattended install into the base image.
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 export LIBVIRT_DEFAULT_URI=qemu:///system
 IMG=/vmlab/images/win11-base.qcow2
 [ -f "$IMG" ] || qemu-img create -q -f qcow2 -o cluster_size=2M,lazy_refcounts=on "$IMG" 150G

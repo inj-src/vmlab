@@ -79,6 +79,9 @@
 #   MAC26_HUGE_PAGES=on, MAC26_CPU_EXTRA=+flag,...
 #   MAC26_LOG, MAC26_STATS, MAC26_TRACE  for diagnosis (../README.md)
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 
 R=/vmlab/reims-dev/bin/reims NAME=mac26d PORT=2227
 V=${R%/bin/reims}/data/reims-ctl/vms/$NAME

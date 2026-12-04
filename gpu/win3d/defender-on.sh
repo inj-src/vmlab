@@ -11,6 +11,9 @@
 # leaves alone a volume Windows did not shut down cleanly (hibernated, Fast Startup): then this
 # fails and nothing is written. Prints what it did; the disk must not be in use.
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 die(){ echo "defender-on: $*" >&2; exit 1; }
 [[ $# == 1 && -f $1 ]] || die "usage: defender-on.sh DISK.qcow2"
 disk=$(realpath "$1")

@@ -78,6 +78,9 @@
 # The guest has a virtio socket (CID 3) for the vsock agent (../../vsock) when QEMU and
 # /dev/vhost-vsock allow it; WIN_VENUS_VSOCK=off: none.
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 
 HERE=/vmlab/tools/vmlab/gpu/win3d
 QEMU=$HERE/opt/qemu-ui/bin/qemu-system-x86_64

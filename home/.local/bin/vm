@@ -4,6 +4,9 @@
 # switches): win = gpu/win3d/win-venus.sh, mac = gpu/reims/mac26.sh. SSH is a forwarded port on
 # 127.0.0.1 (vm ip, vm port).
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 
 LAB=/vmlab
 STATE=${XDG_CACHE_HOME:-$HOME/.cache}/vmlab

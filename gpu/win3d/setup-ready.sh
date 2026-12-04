@@ -22,6 +22,9 @@
 #      has them off, from the time the VM had no GPU). Done with step 3, before its restart.
 # WIN_VENUS_READY=FILE builds that file instead (a trial run beside the real ready state).
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 HERE=/vmlab/tools/vmlab/gpu/win3d
 W=$HERE/win-venus.sh
 BASE=/vmlab/images/win11-base.qcow2

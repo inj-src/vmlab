@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Define the macOS (Sequoia) libvirt domain from OSX-KVM's template, adapted for vmlab.
 set -euo pipefail
+# The system's qemu-img: the Android SDK's emulator/ (ahead of it in PATH) has one of its own,
+# QEMU 2.12, which knows no extended_l2 and refused to make the working disk (2026-12-04)
+qemu-img(){ /usr/bin/qemu-img "$@"; }
 export LIBVIRT_DEFAULT_URI=qemu:///system
 K=/vmlab/tools/OSX-KVM
 IMG=/vmlab/images/macos-base.qcow2
