@@ -50,23 +50,10 @@ for dir in "$HOME/.claude/skills" "$HOME/.codex/skills"; do
   mkdir -p "$dir" && ln -s "$skill" "$dest" && echo "linked the vmlab skill into ${dir/#"$HOME"/\~}"
 done
 
-# vmlab-mcp, the GUI tools, for the same tools. Codex's calls get 180 s: the first one after
-# `vm start` can wait 90 s for the desktop.
-mcp=$HOME/.local/bin/vmlab-mcp
-if command -v claude > /dev/null && ! claude mcp get vmlab > /dev/null 2>&1; then
-  claude mcp add -s user vmlab -- "$mcp" && echo "registered vmlab-mcp for Claude Code"
-fi
-if command -v codex > /dev/null; then
-  if ! codex mcp get vmlab > /dev/null 2>&1; then
-    codex mcp add vmlab -- "$mcp" && echo "registered vmlab-mcp for Codex"
-  fi
-  python3 -I - "$HOME/.codex/config.toml" <<'PY'
-import re, sys
-p = sys.argv[1]; s = open(p).read()
-m = re.search(r'^\[mcp_servers\.vmlab\]\n((?:(?!\[).*\n?)*)', s, re.M)
-if m and 'tool_timeout_sec' not in m.group(1):
-    open(p, 'w').write(s[:m.end(0) - len(m.group(1))] + 'tool_timeout_sec = 180\n' + s[m.end(0) - len(m.group(1)):])
-    print('set tool_timeout_sec = 180 for vmlab-mcp in Codex')
-PY
-fi
+# vmlab-mcp, the GUI tools, is opt-in per project (the user's choice, 2026-12-04): T3 Code holds it
+# off for the environment and on for the projects that drive the VMs (T3's MCP settings), so
+# nothing here registers it globally. A terminal session outside T3 adds it per folder:
+#   claude mcp add -s local vmlab -- ~/.local/bin/vmlab-mcp
+#   codex: [mcp_servers.vmlab] with command = and tool_timeout_sec = 180 in a project's .codex/config.toml
+# (the first call after `vm start` can wait 90 s for the desktop).
 exit $rc

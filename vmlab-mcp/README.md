@@ -1,6 +1,6 @@
 # vmlab-mcp
 
-A stdio MCP server that drives the desktops of the vmlab `win` (Windows 11) and `mac` (macOS) VMs through [Cua Driver](https://cua.ai/docs/cua-driver). It is registered for every Claude Code and Codex session of this machine by the lab's `install.sh`. How agents use it is in the lab's skill (`skills/vmlab/gui.md`).
+A stdio MCP server that drives the desktops of the vmlab `win` (Windows 11) and `mac` (macOS) VMs through [Cua Driver](https://cua.ai/docs/cua-driver). It is opt-in per project: T3 Code's MCP settings switch it on for the projects that drive the VMs (`docs/lab.md` says how, and how to add it outside T3). How agents use it is in the lab's skill (`skills/vmlab/gui.md`).
 
 ## Behaviour
 
